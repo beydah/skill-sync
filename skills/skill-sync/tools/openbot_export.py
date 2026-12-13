@@ -12,8 +12,8 @@ SRC_DIR = Path(__file__).resolve().parents[3] / "src"
 if SRC_DIR.is_dir() and str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from skill_sync.adapters import discover_skills, render_openbot_skills_yaml
 from skill_sync.config import SyncConfig
-from skill_sync.skills import discover_skills, render_openbot_skills_yaml
 
 
 def export_openbot_yaml(source_root: Path) -> dict:

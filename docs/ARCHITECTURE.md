@@ -6,28 +6,24 @@
 
 ```text
 Canonical Source (.agents/)
-  ├── skills/*/SKILL.md  ──► skills.py   ──► Native copies / symlinks (LOCAL.md immune)
+  ├── skills/*/SKILL.md  ──► adapters.py ──► Native copies / symlinks (LOCAL.md immune)
   │                                      ──► Cursor .cursor/rules/skill-*.mdc
   │                                      ──► OpenBot (openbot.run) skills.yaml
-  ├── mcp.json           ──► mcp.py      ──► JSON merge (Claude, Cursor, Antigravity)
+  ├── mcp.json           ──► adapters.py ──► JSON merge (Claude, Cursor, Antigravity)
   │                          (Secret     ──► Managed TOML block (Codex config.toml)
   │                           Guard)     ──► OpenBot mcp-servers.json
-  └── memory/MEMORY.md   ──► memory.py   ──► Managed marker block (CLAUDE.md, AGENTS.md,
+  └── memory/MEMORY.md   ──► adapters.py ──► Managed marker block (CLAUDE.md, AGENTS.md,
                                               GEMINI.md, OpenBot memory.md)
                                          ──► Cursor alwaysApply .mdc rule
 ```
 
-## Module Map (`src/skill_sync/`)
+## Module Map (`src/skill_sync/` — 5 core modules)
 
-- `config.py` — Canonical `.agents/` discovery and optional `skill-sync.toml` loader.
-- `harnesses.py` — Registry mapping `claude`, `codex`, `cursor`, `antigravity`, and `openbot` to global and `--project` paths.
-- `skills.py` — Zero-dependency YAML frontmatter parser, linter, portable file collector, Cursor `.mdc` transpiler, and OpenBot `skills.yaml` compiler.
-- `mcp.py` — Secret-validated canonical MCP loader plus idempotent JSON, Codex TOML, and OpenBot JSON mergers.
-- `memory.py` — Non-destructive Markdown sync using `<!-- skill-sync:memory:start/end -->` markers.
-- `security.py` — Secret scanner, portable skill slug validation, and symlink traversal guard.
-- `hash_util.py` — LF-normalized SHA-256 hashing and unified diff generator.
+- `config.py` — Canonical `.agents/` discovery, `skill-sync.toml` loader, and 5-harness path registry (`claude`, `codex`, `cursor`, `antigravity`, `openbot`).
+- `adapters.py` — Zero-dependency parsers & transpilers for Skills (`SKILL.md`, Cursor `.mdc`, OpenBot `skills.yaml`), MCP (`mcp.json`, Codex TOML, OpenBot JSON), and Memory (`MEMORY.md` managed blocks).
+- `security.py` — Secret Guard (`${ENV_VAR}` checks), portable skill slug & symlink guards, LF-normalized SHA-256 hashing, and unified diff utilities.
 - `engine.py` — Pure dry-run planner (`build_plan`), applier (`apply_plan`), diagnostics (`run_doctor`), and bootstrapper (`init_workspace`).
-- `cli.py` — Subcommand CLI (`init`, `sync`, `status`, `diff`, `doctor`, `lint`, `list`) with `--json` output.
+- `cli.py` — Subcommand CLI (`init`, `sync`, `status`, `diff`, `doctor`, `lint`, `list`) with ANSI output and `--json`.
 
 ## Security Model
 

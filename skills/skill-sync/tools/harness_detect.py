@@ -12,8 +12,7 @@ SRC_DIR = Path(__file__).resolve().parents[3] / "src"
 if SRC_DIR.is_dir() and str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from skill_sync.config import DEFAULT_HARNESSES
-from skill_sync.harnesses import resolve_harness
+from skill_sync.config import DEFAULT_HARNESSES, resolve_harness
 
 
 def detect_harnesses(home: Path, project_dir: Path | None = None, openbot_dir: Path | None = None) -> dict:

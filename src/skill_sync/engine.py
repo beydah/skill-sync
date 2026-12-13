@@ -8,28 +8,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from skill_sync.config import PROTECTED_FILENAMES, SKIP_DIRS, SyncConfig
-from skill_sync.harnesses import HarnessPaths, resolve_harness
-from skill_sync.hash_util import sha256_file, sha256_text, unified_diff_text
-from skill_sync.mcp import (
-    load_canonical_mcp,
-    merge_codex_toml_mcp,
-    merge_json_mcp,
-    render_openbot_mcp_json,
-)
-from skill_sync.memory import (
-    load_canonical_memory,
-    merge_marked_markdown,
-    render_cursor_memory_mdc,
-)
-from skill_sync.security import has_symlink_in_hierarchy
-from skill_sync.skills import (
+from skill_sync.adapters import (
     SkillSpec,
     discover_skills,
     lint_skills,
+    load_canonical_mcp,
+    load_canonical_memory,
+    merge_codex_toml_mcp,
+    merge_json_mcp,
+    merge_marked_markdown,
     render_cursor_mdc,
+    render_cursor_memory_mdc,
+    render_openbot_mcp_json,
     render_openbot_skills_yaml,
 )
+from skill_sync.config import PROTECTED_FILENAMES, SKIP_DIRS, HarnessPaths, SyncConfig, resolve_harness
+from skill_sync.security import has_symlink_in_hierarchy, sha256_file, sha256_text, unified_diff_text
 
 
 @dataclass(slots=True)

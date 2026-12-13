@@ -10,11 +10,9 @@ from pathlib import Path
 from typing import Sequence
 
 from skill_sync import __version__
+from skill_sync.adapters import discover_skills, lint_skills, load_canonical_mcp, load_canonical_memory
 from skill_sync.config import DEFAULT_HARNESSES, DEFAULT_LAYERS, SyncConfig, load_manifest
 from skill_sync.engine import apply_plan, build_plan, init_workspace, run_doctor
-from skill_sync.mcp import load_canonical_mcp
-from skill_sync.memory import load_canonical_memory
-from skill_sync.skills import discover_skills, lint_skills
 
 
 class _Style:

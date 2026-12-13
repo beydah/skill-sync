@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from skill_sync.adapters import lint_skills
 from skill_sync.security import is_valid_skill_name, scan_mcp_config_for_secrets
-from skill_sync.skills import lint_skills
 
 
 def test_skill_name_validation() -> None:

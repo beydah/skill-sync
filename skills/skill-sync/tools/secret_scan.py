@@ -12,10 +12,8 @@ SRC_DIR = Path(__file__).resolve().parents[3] / "src"
 if SRC_DIR.is_dir() and str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from skill_sync.adapters import lint_skills, load_canonical_mcp, load_canonical_memory
 from skill_sync.config import SyncConfig
-from skill_sync.mcp import load_canonical_mcp
-from skill_sync.memory import load_canonical_memory
-from skill_sync.skills import lint_skills
 
 
 def scan_source(source_root: Path) -> dict:
