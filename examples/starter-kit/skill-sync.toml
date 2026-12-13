@@ -1,0 +1,4 @@
+# Example canonical skill-sync configuration
+harnesses = ["claude", "codex", "cursor", "antigravity", "openbot"]
+layers = ["skills", "mcp", "memory"]
+mode = "copy"
