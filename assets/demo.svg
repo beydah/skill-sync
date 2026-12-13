@@ -1,77 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 410" width="840" height="410" role="img" aria-label="skill-sync terminal demo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 310" width="840" height="310" role="img" aria-label="skill-sync terminal demo">
   <style>
-    .bg { fill: #0d1117; }
-    .chrome { fill: #161b22; }
-    .txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
-    .cmd { fill: #f0f6fc; font-weight: 600; }
-    .prompt { fill: #38bdf8; font-weight: 700; }
-    .ok { fill: #3fb950; }
-    .warn { fill: #d29922; }
-    .cyan { fill: #58a6ff; }
-    .dim { fill: #8b949e; }
-    .line { opacity: 0; animation: fadeIn 0.35s ease forwards; }
+    .bg { fill: #0b1020; }
+    .chrome { fill: #131b2e; }
+    .txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; }
+    .cmd { fill: #f8fafc; font-weight: 700; }
+    .p { fill: #38bdf8; font-weight: 700; }
+    .ok { fill: #34d399; font-weight: 700; }
+    .c { fill: #93c5fd; }
+    .dim { fill: #64748b; }
+    .line { opacity: 0; animation: show 0.3s ease forwards; }
     .l1 { animation-delay: 0.2s; }
-    .l2 { animation-delay: 0.9s; }
-    .l3 { animation-delay: 1.4s; }
-    .l4 { animation-delay: 1.9s; }
-    .l5 { animation-delay: 2.3s; }
-    .l6 { animation-delay: 2.7s; }
-    .l7 { animation-delay: 3.1s; }
-    .l8 { animation-delay: 3.5s; }
-    .l9 { animation-delay: 4.2s; }
-    .l10 { animation-delay: 4.8s; }
-    .l11 { animation-delay: 5.5s; }
-    .l12 { animation-delay: 6.1s; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .l2 { animation-delay: 0.8s; }
+    .l3 { animation-delay: 1.3s; }
+    .l4 { animation-delay: 1.8s; }
+    .l5 { animation-delay: 2.4s; }
+    .l6 { animation-delay: 3.0s; }
+    .l7 { animation-delay: 3.7s; }
+    @keyframes show { from { opacity: 0; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .line { opacity: 1; animation: none; } }
   </style>
 
-  <rect width="840" height="410" rx="12" class="bg" stroke="#30363d"/>
-  <path d="M0 12 Q0 0 12 0 H828 Q840 0 840 12 V38 H0 Z" class="chrome"/>
-  <circle cx="22" cy="19" r="6" fill="#ff5f56"/>
-  <circle cx="42" cy="19" r="6" fill="#ffbd2e"/>
-  <circle cx="62" cy="19" r="6" fill="#27c93f"/>
-  <text x="420" y="23" text-anchor="middle" class="txt dim">skill-sync — zsh</text>
+  <rect width="840" height="310" rx="14" class="bg" stroke="#1e293b" stroke-width="1.5"/>
+  <path d="M0 14 Q0 0 14 0 H826 Q840 0 840 14 V40 H0 Z" class="chrome"/>
+  <circle cx="24" cy="20" r="6" fill="#ff5f56"/>
+  <circle cx="44" cy="20" r="6" fill="#ffbd2e"/>
+  <circle cx="64" cy="20" r="6" fill="#27c93f"/>
+  <text x="420" y="25" text-anchor="middle" class="txt dim">skill-sync</text>
 
-  <g transform="translate(24, 68)" class="txt">
-    <g class="line l1">
-      <text y="0"><tspan class="prompt">❯ </tspan><tspan class="cmd">skill-sync sync</tspan><tspan class="dim">  # dry-run by default</tspan></text>
-    </g>
-    <g class="line l2">
-      <text y="26" class="cmd">skill-sync dry-run (copy) — 17 pending change(s):</text>
-    </g>
-    <g class="line l3">
-      <text y="50"><tspan class="ok">  + </tspan><tspan class="cyan">[claude:skills]      </tspan><tspan class="dim">~/.claude/skills/code-review/SKILL.md</tspan></text>
-    </g>
-    <g class="line l4">
-      <text y="72"><tspan class="ok">  + </tspan><tspan class="cyan">[codex:mcp]          </tspan><tspan class="dim">~/.codex/config.toml  ([mcp_servers.github])</tspan></text>
-    </g>
-    <g class="line l5">
-      <text y="94"><tspan class="ok">  + </tspan><tspan class="cyan">[cursor:skills]      </tspan><tspan class="dim">~/.cursor/rules/skill-code-review.mdc</tspan></text>
-    </g>
-    <g class="line l6">
-      <text y="116"><tspan class="ok">  + </tspan><tspan class="cyan">[antigravity:mcp]    </tspan><tspan class="dim">~/.gemini/config/mcp_config.json</tspan></text>
-    </g>
-    <g class="line l7">
-      <text y="138"><tspan class="ok">  + </tspan><tspan class="cyan">[openbot:skills]     </tspan><tspan class="dim">~/.openbot/skills.yaml  (openbot.run schema)</tspan></text>
-    </g>
-    <g class="line l8">
-      <text y="160"><tspan class="ok">  + </tspan><tspan class="cyan">[all:memory]         </tspan><tspan class="dim">CLAUDE.md · AGENTS.md · shared-memory.mdc · GEMINI.md · memory.md</tspan></text>
-    </g>
+  <g transform="translate(28, 76)" class="txt">
+    <text y="0" class="line l1"><tspan class="p">❯ </tspan><tspan class="cmd">skill-sync sync --apply</tspan></text>
+    <text y="34" class="line l2"><tspan class="ok">✓ </tspan><tspan class="c">Claude Code</tspan><tspan class="dim">  · skills · .mcp.json · CLAUDE.md</tspan></text>
+    <text y="62" class="line l3"><tspan class="ok">✓ </tspan><tspan class="c">Codex &amp; Cursor</tspan><tspan class="dim"> · config.toml · rules/*.mdc</tspan></text>
+    <text y="90" class="line l4"><tspan class="ok">✓ </tspan><tspan class="c">Antigravity &amp; OpenBot</tspan><tspan class="dim"> · mcp_config.json · skills.yaml</tspan></text>
+    <text y="124" class="line l5"><tspan class="ok">Synced cleanly: 17 written · 0 drifted · 42ms</tspan></text>
 
-    <g class="line l9">
-      <text y="198"><tspan class="prompt">❯ </tspan><tspan class="cmd">skill-sync sync --apply</tspan></text>
-    </g>
-    <g class="line l10">
-      <text y="224" class="ok">Synced cleanly: 17 written, 0 pruned, 0 already up-to-date.</text>
-    </g>
-
-    <g class="line l11">
-      <text y="262"><tspan class="prompt">❯ </tspan><tspan class="cmd">skill-sync doctor</tspan></text>
-    </g>
-    <g class="line l12">
-      <text y="288"><tspan class="cmd">skill-sync doctor </tspan><tspan class="ok">[PASS]</tspan><tspan class="dim"> — 5 harnesses · secret guard OK · 17 in sync · 0 drifted</tspan></text>
-      <text y="314" class="dim">  LOCAL.md overrides protected · ${ENV_VAR} MCP placeholders verified</text>
-    </g>
+    <text y="168" class="line l6"><tspan class="p">❯ </tspan><tspan class="cmd">skill-sync doctor</tspan></text>
+    <text y="198" class="line l7"><tspan class="ok">[PASS]</tspan><tspan class="dim"> 5 harnesses · Secret Guard OK · LOCAL.md protected</tspan></text>
   </g>
 </svg>

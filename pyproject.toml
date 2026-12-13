@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skill-sync"
-version = "0.1.0"
+version = "0.2.0"
 description = "Sync AI agent skills, MCP tools, and memory across Claude Code, Codex, Cursor, Antigravity, and OpenBot from one canonical source."
-readme = "README.md"
+readme = "docs/README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 authors = [
@@ -51,11 +51,11 @@ skill-sync = "skill_sync.cli:main"
 Homepage = "https://github.com/beydah/skill-sync"
 Repository = "https://github.com/beydah/skill-sync"
 Issues = "https://github.com/beydah/skill-sync/issues"
-Changelog = "https://github.com/beydah/skill-sync/blob/main/CHANGELOG.md"
+Changelog = "https://github.com/beydah/skill-sync/blob/main/docs/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "skills/skill-sync/tests"]
 addopts = "-q"

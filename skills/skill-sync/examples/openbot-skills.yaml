@@ -1,0 +1,14 @@
+# Example OpenBot (https://openbot.run) skills.yaml compiled by skill-sync
+skills:
+  - slug: code-review
+    title: "Code Review"
+    summary: "Systematic pre-merge code review covering correctness, security boundaries, and automated tests."
+    instructions: |-
+      # Code Review
+
+      1. Verify edge cases, error handling, and input validation on every changed path.
+      2. Check for hardcoded secrets, unsafe shell interpolation, and path traversal risks.
+      3. Confirm unit tests cover every changed branch before approving.
+    tools:
+      - "github/get_pull_request"
+      - "github/list_pull_request_files"
