@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skill-sync"
-version = "0.2.0"
-description = "Sync AI agent skills, MCP tools, and memory across Claude Code, Codex, Cursor, Antigravity, and OpenBot from one canonical source."
+version = "1.0.0"
+description = "Sync AI agent skills, MCP tools, and shared memory across 10 harnesses (Claude Code, Codex, Cursor, Antigravity, OpenBot, GitHub Copilot, Windsurf, OpenCode, Gemini CLI, Cline) from one canonical source."
 readme = "docs/README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -15,18 +15,24 @@ authors = [
 keywords = [
   "ai-agents",
   "agent-skills",
+  "agentskills",
   "claude-code",
   "codex",
   "cursor",
   "antigravity",
   "openbot",
+  "github-copilot",
+  "windsurf",
+  "opencode",
+  "gemini-cli",
+  "cline",
   "mcp",
   "model-context-protocol",
   "cli",
   "dotfiles",
 ]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",

@@ -1,4 +1,4 @@
-"""Layer parsers & transpilers for Skills (SKILL.md/.mdc/OpenBot YAML), MCP (JSON/TOML), and Memory."""
+"""Layer parsers, 10-harness native transpilers (Skills, MCP, Memory), and reverse pull extractors."""
 
 from __future__ import annotations
 
@@ -8,12 +8,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from skill_sync.config import PROTECTED_FILENAMES, SKIP_DIRS
+from skill_sync.config import PROTECTED_FILENAMES, SKIP_DIRS, _parse_simple_toml
 from skill_sync.security import (
     find_plaintext_secrets_in_text,
     has_symlink_in_hierarchy,
     is_valid_skill_name,
     scan_mcp_config_for_secrets,
+    validate_agentskills_frontmatter,
 )
 
 FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", re.DOTALL)
@@ -24,7 +25,7 @@ MEM_END = "<!-- skill-sync:memory:end -->"
 
 
 # ---------------------------------------------------------------------------
-# Skills layer
+# Skills layer (agentskills.io compatible)
 # ---------------------------------------------------------------------------
 
 
@@ -39,29 +40,42 @@ class SkillSpec:
     body: str
     tools: list[str] = field(default_factory=list)
     files: list[Path] = field(default_factory=list)
+    license: str = ""
+    compatibility: str = ""
+    allowed_tools: list[str] = field(default_factory=list)
+    metadata: dict[str, str] = field(default_factory=dict)
 
 
-def parse_skill_md(text: str, fallback_slug: str) -> tuple[str, str, list[str], str, list[str]]:
-    """Parse YAML frontmatter + markdown body from SKILL.md without external YAML libs."""
+def _parse_frontmatter_full(
+    text: str,
+    fallback_slug: str,
+) -> tuple[dict[str, str], list[str], list[str], dict[str, str], str, list[str], list[str]]:
+    """Parse YAML frontmatter + body without external YAML libraries."""
     normalized = text.replace("\r\n", "\n")
-    warnings: list[str] = []
     match = FRONTMATTER_RE.match(normalized)
     if not match:
-        warnings.append("missing YAML frontmatter (--- name / description ---)")
-        return fallback_slug, "", [], normalized.strip(), warnings
+        return {}, [], [], {}, normalized.strip(), [], ["missing YAML frontmatter (--- name / description ---)"]
 
     fm_raw, body = match.group(1), match.group(2).strip()
     meta: dict[str, str] = {}
     tools: list[str] = []
-    in_tools = False
+    allowed_tools: list[str] = []
+    extra_meta: dict[str, str] = {}
+    section: str | None = None
+
     for line in fm_raw.splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        if in_tools and stripped.startswith("- "):
+        is_indented = line.startswith((" ", "\t"))
+        if section == "tools" and stripped.startswith("- "):
             tools.append(stripped[2:].strip().strip('"').strip("'"))
             continue
-        in_tools = False
+        if section == "metadata" and is_indented and ":" in stripped:
+            mk, mv = stripped.split(":", 1)
+            extra_meta[mk.strip()] = mv.strip().strip('"').strip("'")
+            continue
+        section = None
         if ":" in line:
             key, val = line.split(":", 1)
             k, v = key.strip(), val.strip()
@@ -71,21 +85,31 @@ def parse_skill_md(text: str, fallback_slug: str) -> tuple[str, str, list[str], 
                     if inner:
                         tools.extend(x.strip().strip('"').strip("'") for x in inner.split(",") if x.strip())
                 elif not v:
-                    in_tools = True
+                    section = "tools"
                 else:
                     tools.append(v.strip('"').strip("'"))
+            elif k == "allowed-tools":
+                cleaned = v.strip('"').strip("'")
+                if cleaned.startswith("[") and cleaned.endswith("]"):
+                    inner = cleaned[1:-1].strip()
+                    allowed_tools.extend(x.strip().strip('"').strip("'") for x in inner.split(",") if x.strip())
+                elif cleaned:
+                    allowed_tools.extend(tok for tok in re.split(r"[,\s]+", cleaned) if tok)
+            elif k == "metadata" and not v:
+                section = "metadata"
             else:
                 meta[k] = v.strip('"').strip("'")
 
+    errors, warnings = validate_agentskills_frontmatter(meta, fallback_slug=fallback_slug)
+    return meta, tools, allowed_tools, extra_meta, body, errors, warnings
+
+
+def parse_skill_md(text: str, fallback_slug: str) -> tuple[str, str, list[str], str, list[str]]:
+    """Parse YAML frontmatter + markdown body from SKILL.md without external YAML libs."""
+    meta, tools, _allowed, _extra, body, errors, warnings = _parse_frontmatter_full(text, fallback_slug)
     name = meta.get("name") or fallback_slug
     description = meta.get("description", "")
-    if not meta.get("name"):
-        warnings.append("frontmatter missing `name`")
-    if not description:
-        warnings.append("frontmatter missing `description`")
-    elif len(description) < 12:
-        warnings.append("frontmatter `description` is very short (<12 chars)")
-    return name, description, tools, body, warnings
+    return name, description, tools, body, errors + warnings
 
 
 def collect_skill_files(skill_dir: Path) -> list[Path]:
@@ -132,13 +156,29 @@ def discover_skills(skills_dir: Path, only: tuple[str, ...] = ()) -> tuple[list[
         if any(has_symlink_in_hierarchy(skill_dir / rel, stop_at=skills_dir) for rel in files):
             errors.append(f"{slug}: symlinked files inside source skill are not allowed")
             continue
-        name, desc, tools, body, _ = parse_skill_md(skill_md.read_text(encoding="utf-8"), fallback_slug=slug)
-        specs.append(SkillSpec(slug=slug, root=skill_dir, name=name, description=desc, body=body, tools=tools, files=files))
+        meta, tools, allowed_tools, extra_meta, body, _, _ = _parse_frontmatter_full(
+            skill_md.read_text(encoding="utf-8"), fallback_slug=slug
+        )
+        specs.append(
+            SkillSpec(
+                slug=slug,
+                root=skill_dir,
+                name=meta.get("name") or slug,
+                description=meta.get("description", ""),
+                body=body,
+                tools=tools,
+                files=files,
+                license=meta.get("license", ""),
+                compatibility=meta.get("compatibility", ""),
+                allowed_tools=allowed_tools,
+                metadata=extra_meta,
+            )
+        )
     return specs, errors
 
 
 def lint_skills(skills_dir: Path) -> dict[str, object]:
-    """Validate every skill under `skills_dir` for frontmatter, naming, and secrets."""
+    """Validate every skill under `skills_dir` for agentskills.io frontmatter, naming, and secrets."""
     issues: list[str] = []
     warnings: list[str] = []
     checked = 0
@@ -155,8 +195,11 @@ def lint_skills(skills_dir: Path) -> dict[str, object]:
         if not skill_md.is_file():
             issues.append(f"{slug}: missing SKILL.md")
             continue
-        _, _, _, body, warns = parse_skill_md(skill_md.read_text(encoding="utf-8"), fallback_slug=slug)
-        warnings.extend(f"{slug}: {w}" for w in warns)
+        _, _, _, _, body, fm_errs, fm_warns = _parse_frontmatter_full(
+            skill_md.read_text(encoding="utf-8"), fallback_slug=slug
+        )
+        issues.extend(f"{slug}: {e}" for e in fm_errs)
+        warnings.extend(f"{slug}: {w}" for w in fm_warns)
         if not body:
             warnings.append(f"{slug}: SKILL.md body is empty")
         for rel in collect_skill_files(skill_dir):
@@ -164,8 +207,8 @@ def lint_skills(skills_dir: Path) -> dict[str, object]:
                 content = (skill_dir / rel).read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 continue
-            for hit in find_plaintext_secrets_in_text(content):
-                issues.append(f"{slug}/{rel.as_posix()}: potential plaintext secret ({hit})")
+            for rule_id in find_plaintext_secrets_in_text(content):
+                issues.append(f"{slug}/{rel.as_posix()}: potential plaintext secret [{rule_id}]")
 
     status = "fail" if issues else ("warn" if warnings else "pass")
     return {"status": status, "checked": checked, "issues": issues, "warnings": warnings}
@@ -183,6 +226,20 @@ def render_cursor_mdc(spec: SkillSpec) -> str:
         "---\n"
         f"description: {_yaml_scalar(desc)}\n"
         "alwaysApply: false\n"
+        "---\n"
+        "<!-- Generated by skill-sync from canonical SKILL.md. Do not edit here. -->\n\n"
+        + spec.body.rstrip()
+        + "\n"
+    )
+
+
+def render_windsurf_rule_md(spec: SkillSpec) -> str:
+    """Transpile a canonical SkillSpec into a Windsurf `.windsurf/rules/skill-<slug>.md` rule."""
+    desc = spec.description or f"Skill instructions for {spec.name}"
+    return (
+        "---\n"
+        "trigger: model_decision\n"
+        f"description: {_yaml_scalar(desc)}\n"
         "---\n"
         "<!-- Generated by skill-sync from canonical SKILL.md. Do not edit here. -->\n\n"
         + spec.body.rstrip()
@@ -218,7 +275,7 @@ def render_openbot_skills_yaml(specs: list[SkillSpec]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# MCP tools layer
+# MCP tools layer (JSON, VS Code/Copilot, Windsurf, OpenCode, Codex TOML, OpenBot)
 # ---------------------------------------------------------------------------
 
 
@@ -242,21 +299,63 @@ def load_canonical_mcp(mcp_file: Path, *, allow_literals: bool = False) -> tuple
     return {str(sid): cfg for sid, cfg in servers.items() if isinstance(cfg, dict)}, []
 
 
-def merge_json_mcp(existing_text: str | None, servers: dict[str, dict[str, Any]], *, root_key: str = "mcpServers") -> str:
-    """Idempotently merge `servers` into a JSON MCP config file while preserving unrelated keys."""
-    doc: dict[str, Any] = {}
+def _load_json_dict(existing_text: str | None) -> dict[str, Any]:
     if existing_text and existing_text.strip():
         try:
             loaded = json.loads(existing_text)
             if isinstance(loaded, dict):
-                doc = loaded
+                return loaded
         except json.JSONDecodeError:
-            doc = {}
+            pass
+    return {}
+
+
+def merge_json_mcp(existing_text: str | None, servers: dict[str, dict[str, Any]], *, root_key: str = "mcpServers") -> str:
+    """Idempotently merge `servers` into a JSON MCP config file while preserving unrelated keys."""
+    doc = _load_json_dict(existing_text)
     current = doc.get(root_key)
     merged = dict(current) if isinstance(current, dict) else {}
     for sid, cfg in sorted(servers.items()):
         merged[sid] = cfg
     doc[root_key] = merged
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+
+
+def merge_vscode_mcp(existing_text: str | None, servers: dict[str, dict[str, Any]]) -> str:
+    """Merge canonical MCP servers into GitHub Copilot / VS Code `servers` JSON format."""
+    return merge_json_mcp(existing_text, servers, root_key="servers")
+
+
+def merge_windsurf_mcp(existing_text: str | None, servers: dict[str, dict[str, Any]]) -> str:
+    """Merge canonical MCP servers into Windsurf `mcp_config.json` (maps remote `url` -> `serverUrl`)."""
+    converted: dict[str, dict[str, Any]] = {}
+    for sid, cfg in sorted(servers.items()):
+        item = dict(cfg)
+        if "url" in item and "serverUrl" not in item:
+            item["serverUrl"] = item.pop("url")
+        converted[sid] = item
+    return merge_json_mcp(existing_text, converted, root_key="mcpServers")
+
+
+def merge_opencode_mcp(existing_text: str | None, servers: dict[str, dict[str, Any]]) -> str:
+    """Merge canonical MCP servers into OpenCode `opencode.json` native `mcp` schema."""
+    doc = _load_json_dict(existing_text)
+    current = doc.get("mcp")
+    merged = dict(current) if isinstance(current, dict) else {}
+    for sid, cfg in sorted(servers.items()):
+        if "url" in cfg:
+            entry: dict[str, Any] = {"type": "remote", "url": str(cfg["url"]), "enabled": True}
+            if isinstance(cfg.get("headers"), dict) and cfg["headers"]:
+                entry["headers"] = dict(cfg["headers"])
+        else:
+            cmd = [str(cfg["command"])] if "command" in cfg else []
+            if isinstance(cfg.get("args"), list):
+                cmd.extend(str(a) for a in cfg["args"])
+            entry = {"type": "local", "command": cmd, "enabled": True}
+            if isinstance(cfg.get("env"), dict) and cfg["env"]:
+                entry["environment"] = {str(k): str(v) for k, v in cfg["env"].items()}
+        merged[sid] = entry
+    doc["mcp"] = merged
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 
@@ -316,6 +415,74 @@ def render_openbot_mcp_json(servers: dict[str, dict[str, Any]]) -> str:
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
 
+def extract_mcp_from_harness(text: str, mcp_format: str) -> dict[str, dict[str, Any]]:
+    """Reverse-parse any supported harness MCP config back into canonical `mcpServers` dict."""
+    if not text.strip():
+        return {}
+    if mcp_format == "codex_toml":
+        parsed = _parse_simple_toml(text)
+        raw_map = parsed.get("mcp_servers", {})
+        return {str(k): dict(v) for k, v in raw_map.items() if isinstance(v, dict)} if isinstance(raw_map, dict) else {}
+
+    doc = _load_json_dict(text)
+    if mcp_format == "vscode_json":
+        raw_map = doc.get("servers", {})
+        return {str(k): dict(v) for k, v in raw_map.items() if isinstance(v, dict)} if isinstance(raw_map, dict) else {}
+
+    if mcp_format == "windsurf_json":
+        raw_map = doc.get("mcpServers", {})
+        out: dict[str, dict[str, Any]] = {}
+        if isinstance(raw_map, dict):
+            for sid, cfg in raw_map.items():
+                if isinstance(cfg, dict):
+                    item = dict(cfg)
+                    if "serverUrl" in item and "url" not in item:
+                        item["url"] = item.pop("serverUrl")
+                    out[str(sid)] = item
+        return out
+
+    if mcp_format == "opencode_json":
+        raw_map = doc.get("mcp", {})
+        out = {}
+        if isinstance(raw_map, dict):
+            for sid, cfg in raw_map.items():
+                if not isinstance(cfg, dict):
+                    continue
+                if cfg.get("type") == "remote" or "url" in cfg:
+                    item: dict[str, Any] = {"url": str(cfg.get("url", ""))}
+                    if isinstance(cfg.get("headers"), dict) and cfg["headers"]:
+                        item["headers"] = dict(cfg["headers"])
+                    out[str(sid)] = item
+                elif isinstance(cfg.get("command"), list) and cfg["command"]:
+                    item = {"command": str(cfg["command"][0]), "args": [str(a) for a in cfg["command"][1:]]}
+                    if isinstance(cfg.get("environment"), dict) and cfg["environment"]:
+                        item["env"] = {str(k): str(v) for k, v in cfg["environment"].items()}
+                    out[str(sid)] = item
+        return out
+
+    if mcp_format == "openbot_json":
+        entries = doc.get("servers", [])
+        out = {}
+        if isinstance(entries, list):
+            for entry in entries:
+                if not isinstance(entry, dict) or not entry.get("id"):
+                    continue
+                item = {}
+                if "url" in entry:
+                    item["url"] = entry["url"]
+                if "command" in entry:
+                    item["command"] = entry["command"]
+                    if "args" in entry:
+                        item["args"] = entry["args"]
+                if "env" in entry:
+                    item["env"] = entry["env"]
+                out[str(entry["id"])] = item
+        return out
+
+    raw_map = doc.get("mcpServers", {})
+    return {str(k): dict(v) for k, v in raw_map.items() if isinstance(v, dict)} if isinstance(raw_map, dict) else {}
+
+
 # ---------------------------------------------------------------------------
 # Shared memory layer
 # ---------------------------------------------------------------------------
@@ -329,7 +496,7 @@ def load_canonical_memory(memory_file: Path, *, allow_literals: bool = False) ->
     if not allow_literals:
         hits = find_plaintext_secrets_in_text(text)
         if hits:
-            return None, [f"secret guard blocked memory sync ({memory_file}): detected {', '.join(hits)}"]
+            return None, [f"secret guard blocked memory sync ({memory_file}): matched [{', '.join(hits)}]"]
     return text, []
 
 
@@ -359,3 +526,29 @@ def render_cursor_memory_mdc(canonical_body: str) -> str:
         f"{canonical_body.strip()}\n"
         f"{MEM_END}\n"
     )
+
+
+def render_windsurf_memory_md(canonical_body: str) -> str:
+    """Render shared memory as an `always_on` Windsurf workspace `.windsurf/rules/shared-memory.md` file."""
+    return (
+        "---\n"
+        "trigger: always_on\n"
+        'description: "Shared agent memory and workspace rules synced by skill-sync"\n'
+        "---\n"
+        f"{MEM_START}\n"
+        f"{canonical_body.strip()}\n"
+        f"{MEM_END}\n"
+    )
+
+
+def extract_memory_from_harness(text: str) -> str:
+    """Extract clean markdown memory from a harness file, stripping frontmatter and managed markers."""
+    normalized = text.replace("\r\n", "\n").strip()
+    match = FRONTMATTER_RE.match(normalized)
+    if match:
+        normalized = match.group(2).strip()
+    marker_re = re.compile(re.escape(MEM_START) + r"\s*(.*?)\s*" + re.escape(MEM_END), re.DOTALL)
+    m = marker_re.search(normalized)
+    if m:
+        return m.group(1).strip()
+    return normalized

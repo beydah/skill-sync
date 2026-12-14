@@ -1,6 +1,8 @@
 ---
 name: code-review
 description: Systematic pre-merge code review covering correctness, security boundaries, and automated tests.
+license: MIT
+compatibility: Cross-agent (agentskills.io v1)
 tools:
   - github/get_pull_request
   - github/list_pull_request_files

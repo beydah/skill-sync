@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-label="skill-sync v1.0 terminal demo">
+  <style>
+    .bg { fill: #09090b; }
+    .chrome { fill: #131317; }
+    .txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px; }
+    .cmd { fill: #fafafa; font-weight: 700; }
+    .p { fill: #38bdf8; font-weight: 700; }
+    .ok { fill: #22c55e; font-weight: 700; }
+    .c { fill: #e4e4e7; font-weight: 600; }
+    .dim { fill: #71717a; }
+    .line { opacity: 0; animation: show 0.25s ease forwards; }
+    .l1 { animation-delay: 0.15s; }
+    .l2 { animation-delay: 0.65s; }
+    .l3 { animation-delay: 1.1s; }
+    .l4 { animation-delay: 1.55s; }
+    .l5 { animation-delay: 2.0s; }
+    .l6 { animation-delay: 2.5s; }
+    .l7 { animation-delay: 3.1s; }
+    .l8 { animation-delay: 3.6s; }
+    @keyframes show { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .line { opacity: 1; animation: none; } }
+  </style>
+
+  <rect width="880" height="340" rx="14" class="bg" stroke="#27272a" stroke-width="1.5"/>
+  <path d="M0 14 Q0 0 14 0 H866 Q880 0 880 14 V40 H0 Z" class="chrome"/>
+  <line x1="0" y1="40" x2="880" y2="40" stroke="#27272a" stroke-width="1"/>
+  <circle cx="24" cy="20" r="5.5" fill="#3f3f46"/>
+  <circle cx="42" cy="20" r="5.5" fill="#3f3f46"/>
+  <circle cx="60" cy="20" r="5.5" fill="#3f3f46"/>
+  <text x="440" y="25" text-anchor="middle" class="txt dim">skill-sync v1.0 · 10 harnesses</text>
+
+  <g transform="translate(28, 76)" class="txt">
+    <text y="0" class="line l1"><tspan class="p">❯ </tspan><tspan class="cmd">skill-sync sync --harnesses all --apply --lock</tspan></text>
+    <text y="34" class="line l2"><tspan class="ok">✓ </tspan><tspan class="c">Claude · Codex · Cursor</tspan><tspan class="dim">      skills · config.toml · rules/*.mdc</tspan></text>
+    <text y="62" class="line l3"><tspan class="ok">✓ </tspan><tspan class="c">Copilot · Windsurf · OpenCode</tspan><tspan class="dim"> servers · serverUrl · mcp local/remote</tspan></text>
+    <text y="90" class="line l4"><tspan class="ok">✓ </tspan><tspan class="c">Antigravity · Gemini · Cline</tspan><tspan class="dim">  coalesced GEMINI.md · .clinerules/</tspan></text>
+    <text y="118" class="line l5"><tspan class="ok">✓ </tspan><tspan class="c">OpenBot (openbot.run)</tspan><tspan class="dim">        skills.yaml · mcp-servers.json · memory.md</tspan></text>
+    <text y="152" class="line l6"><tspan class="ok">Synced cleanly across 10 harnesses · lockfile updated: skill-sync.lock.json</tspan></text>
+
+    <text y="196" class="line l7"><tspan class="p">❯ </tspan><tspan class="cmd">skill-sync status --strict &amp;&amp; skill-sync doctor</tspan></text>
+    <text y="226" class="line l8"><tspan class="ok">[PASS]</tspan><tspan class="dim"> 10/10 harnesses in sync · agentskills.io OK · CWE-312 Secret Guard OK</tspan></text>
+  </g>
+</svg>

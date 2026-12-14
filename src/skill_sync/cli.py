@@ -1,4 +1,4 @@
-"""Command-line interface for skill-sync."""
+"""Command-line interface for skill-sync (10 AI harnesses, pull, strict CI status, lockfile)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Sequence
 from skill_sync import __version__
 from skill_sync.adapters import discover_skills, lint_skills, load_canonical_mcp, load_canonical_memory
 from skill_sync.config import DEFAULT_HARNESSES, DEFAULT_LAYERS, SyncConfig, load_manifest
-from skill_sync.engine import apply_plan, build_plan, init_workspace, run_doctor
+from skill_sync.engine import apply_plan, build_plan, init_workspace, pull_from_harness, run_doctor
 
 
 class _Style:
@@ -53,7 +53,12 @@ def _build_config(args: argparse.Namespace) -> SyncConfig:
     home = Path(getattr(args, "home", None) or Path.home()).expanduser().resolve()
     manifest = load_manifest(source_root)
 
-    default_harnesses = tuple(manifest.get("harnesses", DEFAULT_HARNESSES))
+    manifest_harnesses = manifest.get("harnesses", DEFAULT_HARNESSES)
+    if isinstance(manifest_harnesses, str):
+        default_harnesses = (manifest_harnesses,)
+    else:
+        default_harnesses = tuple(manifest_harnesses)
+
     default_layers = tuple(manifest.get("layers", DEFAULT_LAYERS))
     default_mode = str(manifest.get("mode", "copy"))
 
@@ -70,6 +75,8 @@ def _build_config(args: argparse.Namespace) -> SyncConfig:
         mode=getattr(args, "mode", None) or default_mode,
         apply=bool(getattr(args, "apply", False)),
         prune=bool(getattr(args, "prune", False)),
+        lock=bool(getattr(args, "lock", False)),
+        strict=bool(getattr(args, "strict", False)),
         allow_literals=bool(getattr(args, "allow_literals", False)),
         only_skills=_csv(getattr(args, "skills", None), ()),
     )
@@ -83,7 +90,10 @@ def _add_common_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--harnesses",
         default=None,
-        help="Comma-separated harnesses: claude,codex,cursor,antigravity,openbot",
+        help=(
+            "Comma-separated harnesses, 'all' (10 harnesses), or 'installed': "
+            + ",".join(DEFAULT_HARNESSES)
+        ),
     )
     p.add_argument(
         "--layers",
@@ -99,8 +109,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skill-sync",
         description=(
-            "Sync AI agent skills, MCP tools, and memory across "
-            "Claude Code, Codex, Cursor, Antigravity, and OpenBot from one canonical source."
+            "Sync AI agent skills, MCP tools, and shared memory across 10 harnesses "
+            "(Claude Code, Codex, Cursor, Antigravity, OpenBot, GitHub Copilot, Windsurf, "
+            "OpenCode, Gemini CLI, Cline) from one canonical .agents/ source."
         ),
     )
     parser.add_argument("--version", action="version", version=f"skill-sync {__version__}")
@@ -115,17 +126,30 @@ def build_parser() -> argparse.ArgumentParser:
     p_sync.add_argument("--apply", action="store_true", help="Write changes to disk (default is dry-run)")
     p_sync.add_argument("--mode", choices=("copy", "symlink"), default=None, help="File sync strategy (default: copy)")
     p_sync.add_argument("--prune", action="store_true", help="Remove stale files inside synced skills (preserves LOCAL.md)")
+    p_sync.add_argument("--lock", action="store_true", help="Write SHA-256 skill-sync.lock.json after applying")
+
+    p_pull = sub.add_parser("pull", help="Reverse-import skills, MCP, and memory from an existing harness into .agents/")
+    _add_common_flags(p_pull)
+    p_pull.add_argument("--from", dest="from_harness", required=True, help="Source harness ID to import from (e.g. claude, cursor, windsurf)")
+    p_pull.add_argument("--apply", action="store_true", help="Write imported files into canonical .agents/ (default is dry-run)")
 
     p_status = sub.add_parser("status", help="Show drift summary across harnesses and layers")
     _add_common_flags(p_status)
+    p_status.add_argument(
+        "--strict",
+        "--ci",
+        dest="strict",
+        action="store_true",
+        help="Exit with code 2 when drift is detected (for CI pipelines)",
+    )
 
     p_diff = sub.add_parser("diff", help="Print unified diffs for all pending changes")
     _add_common_flags(p_diff)
 
-    p_doctor = sub.add_parser("doctor", help="Check installed harnesses, lint rules, secrets, and drift")
+    p_doctor = sub.add_parser("doctor", help="Check installed harnesses (10), agentskills.io lint, secrets, and drift")
     _add_common_flags(p_doctor)
 
-    p_lint = sub.add_parser("lint", help="Validate SKILL.md frontmatter, naming, and secret hygiene")
+    p_lint = sub.add_parser("lint", help="Validate SKILL.md against agentskills.io spec and secret hygiene")
     p_lint.add_argument("--source", default=".", help="Canonical source repo root (default: .)")
     p_lint.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
 
@@ -150,7 +174,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"  {st.green('+')} {p}")
             for p in res["skipped"]:
                 print(f"  {st.dim('=')} {p} (exists)")
-            print(st.dim("\nNext: run `skill-sync sync` to preview, then `skill-sync sync --apply`."))
+            print(st.dim("\nNext: run `skill-sync sync` (or `--harnesses installed`) to preview, then `--apply`."))
         return 0
 
     if args.command == "lint":
@@ -168,6 +192,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1 if res["status"] == "fail" else 0
 
     cfg = _build_config(args)
+
+    if args.command == "pull":
+        res = pull_from_harness(cfg, args.from_harness, apply=cfg.apply)
+        if args.json:
+            print(json.dumps(res, indent=2))
+        else:
+            if res["status"] == "fail":
+                for err in res["errors"]:
+                    print(f"{st.red('ERROR:')} {err}", file=sys.stderr)
+                return 1
+            if res["dry_run"]:
+                if not res["changes"]:
+                    print(st.green(f"Canonical .agents/ is already in sync with {res['source_harness']}."))
+                else:
+                    print(st.bold(f"skill-sync pull --from {res['source_harness']} (dry-run) — {res['pending']} change(s):"))
+                    for ch in res["changes"]:
+                        sym = st.green("+") if ch["kind"] == "create" else st.yellow("~")
+                        print(f"  {sym} [{ch['layer']}] {ch['dst']}")
+                    print(st.dim("\nPass --apply to import these files into canonical .agents/."))
+            else:
+                print(st.green(f"Pulled {res['applied']} file(s) from {res['source_harness']} into {cfg.source_root}."))
+        return 1 if res["status"] == "fail" else 0
 
     if args.command == "list":
         specs, s_errs = discover_skills(cfg.skills_dir, only=cfg.only_skills)
@@ -198,12 +244,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             badge = st.green("PASS") if report["status"] == "pass" else (st.yellow("WARN") if report["status"] == "warn" else st.red("FAIL"))
             print(f"{st.bold('skill-sync doctor')} [{badge}]")
-            print(f"  Source: {report['source_root']}")
-            print(f"  Assets: {report['skills_found']} skill(s), {report['mcp_servers_found']} MCP server(s), memory={'yes' if report['memory_found'] else 'no'}")
-            print(f"  Parity: {report['in_sync']} in sync, {report['drifted']} drifted")
-            print("\n  Harnesses:")
+            print(f"  Source:    {report['source_root']}")
+            print(
+                f"  Assets:    {report['skills_found']} skill(s), "
+                f"{report['mcp_servers_found']} MCP server(s), memory={'yes' if report['memory_found'] else 'no'}"
+            )
+            print(f"  Harnesses: {report['harnesses_installed']}/{report['harnesses_total']} detected")
+            print(f"  Parity:    {report['in_sync']} in sync, {report['drifted']} drifted")
+            print("\n  Target Matrix:")
             for h in report["harnesses"]:
-                mark = st.green("installed") if h["installed"] else st.dim("not detected")
+                mark = st.green("installed   ") if h["installed"] else st.dim("not detected")
                 print(f"    - {h['name']:<22} [{mark}] -> {h['skills_dir']}")
             for err in report["errors"] + report["lint"]["issues"]:
                 print(f"  {st.red('x')} {err}")
@@ -248,6 +298,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "pending": len(plan.actions),
             "changes": [a.to_dict() for a in plan.actions],
             "errors": plan.errors,
+            "warnings": plan.warnings,
         }
         if args.json:
             print(json.dumps(payload, indent=2))
@@ -255,10 +306,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             badge = st.green("IN SYNC") if status == "pass" else (st.yellow(f"DRIFT ({len(plan.actions)})") if status == "drifted" else st.red("FAIL"))
             print(f"{st.bold('skill-sync status')} [{badge}] — {plan.in_sync} up-to-date, {len(plan.actions)} pending")
             for act in plan.actions:
-                print(f"  {st.cyan(act.harness):<12} {act.layer:<7} {act.kind:<7} {act.dst}")
+                print(f"  {st.cyan(act.harness):<18} {act.layer:<7} {act.kind:<7} {act.dst}")
             for err in plan.errors:
                 print(f"  {st.red('x')} {err}")
-        return 1 if status == "fail" else 0
+        if status == "fail":
+            return 1
+        if status == "drifted" and cfg.strict:
+            return 2
+        return 0
 
     # sync command
     if plan.errors:
@@ -276,6 +331,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "status": status,
             "dry_run": True,
             "mode": cfg.mode,
+            "harnesses": plan.harnesses,
             "in_sync": plan.in_sync,
             "pending": len(plan.actions),
             "changes": [a.to_dict() for a in plan.actions],
@@ -287,17 +343,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not plan.actions:
                 print(st.green(f"All {plan.in_sync} target items are already in sync."))
             else:
-                print(st.bold(f"skill-sync dry-run ({cfg.mode}) — {len(plan.actions)} pending change(s):"))
+                print(st.bold(f"skill-sync dry-run ({cfg.mode}, {len(plan.harnesses)} harnesses) — {len(plan.actions)} pending change(s):"))
                 for act in plan.actions:
                     sym = {"create": st.green("+"), "update": st.yellow("~"), "symlink": st.cyan("@"), "prune": st.red("-")}[act.kind]
                     print(f"  {sym} [{act.harness}:{act.layer}] {act.dst}")
                 print(st.dim("\nPass --apply to write these changes."))
         return 0
 
-    applied = apply_plan(plan)
+    applied = apply_plan(plan, cfg=cfg)
     payload = {
         **applied,
         "mode": cfg.mode,
+        "harnesses": plan.harnesses,
         "in_sync_before": plan.in_sync,
         "changes": [a.to_dict() for a in plan.actions],
     }
@@ -310,10 +367,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         print(
             st.green(
-                f"Synced cleanly: {applied['applied']} written, {applied['pruned']} pruned, "
-                f"{plan.in_sync} already up-to-date."
+                f"Synced cleanly across {len(plan.harnesses)} harness(es): {applied['applied']} written, "
+                f"{applied['pruned']} pruned, {plan.in_sync} already up-to-date."
             )
         )
+        if applied["lockfile"]:
+            print(st.dim(f"Lockfile updated: {applied['lockfile']}"))
         if applied["fallback_copies"]:
             print(st.yellow(f"Note: {applied['fallback_copies']} symlink(s) fell back to copy on this OS."))
     return 1 if applied["status"] == "fail" else 0

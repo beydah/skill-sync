@@ -1,29 +1,37 @@
 ---
 name: skill-sync
-description: Synchronize canonical skills, MCP tools, and shared memory across Claude Code, Codex, Cursor, Antigravity, and OpenBot with dry-run previews, SHA-256 drift checks, and secret hygiene.
+description: Synchronize canonical skills, MCP tools, and shared memory across 10 AI coding harnesses (Claude Code, Codex, Cursor, Antigravity, OpenBot, GitHub Copilot, Windsurf, OpenCode, Gemini CLI, Cline) with dry-run previews, reverse pull, SHA-256 lockfiles, and CWE-312 secret hygiene.
+license: MIT
+compatibility: Python 3.10+ (zero external runtime dependencies)
 tools:
   - shell/exec
 ---
 
 # skill-sync
 
-Keep one canonical `.agents/` source synchronized across **Claude Code**, **OpenAI Codex**, **Cursor**, **Google Antigravity**, and **OpenBot (`openbot.run`)**.
+Keep one canonical `.agents/` source synchronized across all **10 supported harnesses**: **Claude Code**, **OpenAI Codex**, **Cursor**, **Google Antigravity**, **OpenBot (`openbot.run`)**, **GitHub Copilot**, **Windsurf (Cascade)**, **OpenCode**, **Gemini CLI**, and **Cline**.
 
 ## Workflow
 
-1. Detect installed harnesses and check health:
+1. Detect installed harnesses and audit secrets:
    ```bash
    python skills/skill-sync/tools/harness_detect.py --json
    python skills/skill-sync/tools/secret_scan.py --source . --json
    ```
-2. Preview pending changes (dry-run default — writes nothing):
+2. Bootstrap from an existing setup (optional reverse import):
+   ```bash
+   skill-sync pull --from claude --source .
+   skill-sync pull --from claude --source . --apply
+   ```
+3. Preview pending changes (dry-run default — writes nothing):
    ```bash
    python skills/skill-sync/tools/sync_check.py --source . --json
    python skills/skill-sync/tools/drift_diff.py --source . --json
    ```
-3. Apply via the main CLI after reviewing diffs:
+4. Apply via the main CLI after reviewing diffs (use `--harnesses installed` to target only detected tools, and `--lock` to write `skill-sync.lock.json`):
    ```bash
-   skill-sync sync --apply
+   skill-sync sync --harnesses installed --apply --lock
+   skill-sync status --strict
    skill-sync doctor
    ```
 

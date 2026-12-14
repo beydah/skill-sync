@@ -1,4 +1,4 @@
-"""Tests for skills/skill-sync/tools/harness_detect.py."""
+"""Tests for skills/skill-sync/tools/harness_detect.py (10 supported harnesses)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,9 @@ TOOL = Path(__file__).resolve().parents[1] / "tools" / "harness_detect.py"
 def test_harness_detect_selftest_and_fake_home(tmp_path: Path) -> None:
     (tmp_path / ".claude").mkdir()
     (tmp_path / ".openbot").mkdir()
+    (tmp_path / ".config" / "opencode").mkdir(parents=True)
+    (tmp_path / ".codeium" / "windsurf").mkdir(parents=True)
+
     p = subprocess.run(
         [sys.executable, str(TOOL), "--home", str(tmp_path), "--json"],
         capture_output=True,
@@ -21,5 +24,8 @@ def test_harness_detect_selftest_and_fake_home(tmp_path: Path) -> None:
     )
     data = json.loads(p.stdout)
     assert data["status"] == "ok"
-    assert data["installed_count"] == 2
-    assert len(data["harnesses"]) == 5
+    assert data["total_supported"] == 10
+    assert data["installed_count"] == 4
+    assert len(data["harnesses"]) == 10
+    ids = {h["id"] for h in data["harnesses"]}
+    assert ids == {"claude", "codex", "cursor", "antigravity", "openbot", "copilot", "windsurf", "opencode", "gemini", "cline"}

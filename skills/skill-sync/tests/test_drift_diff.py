@@ -25,5 +25,7 @@ def test_drift_diff_emits_unified_diff(tmp_path: Path) -> None:
     )
     data = json.loads(p.stdout)
     assert data["status"] == "changes"
-    assert data["count"] == 5
+    # 10 harnesses coalesce antigravity + gemini into 1 shared ~/.gemini/GEMINI.md target -> 9 unique files
+    assert data["count"] == 9
+    assert any(d["harness"] == "antigravity+gemini" for d in data["diffs"])
     assert any("Keep diffs clean." in d["diff"] for d in data["diffs"])

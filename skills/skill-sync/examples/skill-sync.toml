@@ -1,4 +1,5 @@
-# Canonical skill-sync configuration
-harnesses = ["claude", "codex", "cursor", "antigravity", "openbot"]
+# Canonical skill-sync v1.0 configuration
+# Set harnesses = ["installed"] to target only detected tools, or pick any of the 10 below.
+harnesses = ["claude", "codex", "cursor", "antigravity", "openbot", "copilot", "windsurf", "opencode", "gemini", "cline"]
 layers = ["skills", "mcp", "memory"]
 mode = "copy"

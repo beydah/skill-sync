@@ -1,6 +1,6 @@
 # Contributing to `skill-sync`
 
-Contributions, bug reports, and new harness adapters are welcome.
+Contributions, bug reports, and harness transpiler improvements are welcome.
 
 ## Local Setup
 
@@ -14,9 +14,11 @@ pytest -v
 ## Engineering Rules
 
 1. **Zero runtime dependencies:** Keep `src/skill_sync/` and `skills/skill-sync/tools/` strictly Python 3.10+ stdlib.
-2. **Pure planning & idempotency:** `build_plan()` must never touch disk; a second `sync` run must report 0 pending changes.
-3. **Isolated tests:** Never touch real `$HOME` in tests; always use `tmp_path` / `fake_home`.
-4. **Preserve user state:** Never clobber unrelated JSON keys, TOML tables, Markdown notes, or `LOCAL.md` files.
+2. **Strict 5-file symmetry:** Maintain 5 core modules in `src/skill_sync/` (`adapters`, `cli`, `config`, `engine`, `security`), 5 uppercase guides in `docs/` + `docs/assets/`, 5 main test suites in `tests/`, and the 5×5 built-in skill kit in `skills/skill-sync/`.
+3. **Pure planning & idempotency:** `build_plan()` must never touch disk; shared destinations across harnesses must coalesce into one action; a second `sync` run must report 0 pending changes.
+4. **CWE-312 zero-leak security:** Never echo raw secret values or credential literals into error messages, JSON payloads, or logs.
+5. **Isolated tests:** Never touch real `$HOME` in tests; always use `tmp_path` / `fake_home`.
+6. **Preserve user state:** Never clobber unrelated JSON keys, TOML tables, Markdown notes, or `LOCAL.md` files.
 
 ## Reference GitHub Actions CI Matrix
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detect installed AI harnesses and report exact target paths (read-only)."""
+"""Detect installed AI harnesses (all 10 supported) and report exact target paths (read-only)."""
 
 from __future__ import annotations
 
@@ -27,18 +27,21 @@ def detect_harnesses(home: Path, project_dir: Path | None = None, openbot_dir: P
                 "skills_dir": str(hp.skills_dir),
                 "mcp_file": str(hp.mcp_file),
                 "memory_file": str(hp.memory_file),
+                "mcp_format": hp.mcp_format,
+                "skills_format": hp.skills_format,
             }
         )
     return {
         "status": "ok",
         "home": str(home),
+        "total_supported": len(items),
         "installed_count": sum(1 for x in items if x["installed"]),
         "harnesses": items,
     }
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Detect installed AI harnesses.")
+    ap = argparse.ArgumentParser(description="Detect installed AI harnesses (10 supported).")
     ap.add_argument("--home", default=None, help="Override $HOME directory")
     ap.add_argument("--project", default=None, help="Project workspace path")
     ap.add_argument("--openbot-dir", default=None, help="Custom OpenBot directory")
@@ -48,8 +51,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.selftest:
         res = detect_harnesses(Path.home())
-        assert res["status"] == "ok" and len(res["harnesses"]) == 5
-        print(json.dumps({"status": "ok", "selftest": "pass"}))
+        assert res["status"] == "ok" and len(res["harnesses"]) == 10
+        print(json.dumps({"status": "ok", "selftest": "pass", "total_supported": res["total_supported"]}))
         return 0
 
     res = detect_harnesses(
@@ -57,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         project_dir=Path(args.project).expanduser().resolve() if args.project else None,
         openbot_dir=Path(args.openbot_dir).expanduser().resolve() if args.openbot_dir else None,
     )
-    print(json.dumps(res, indent=2) if args.json else f"{res['installed_count']}/5 harnesses detected")
+    print(json.dumps(res, indent=2) if args.json else f"{res['installed_count']}/{res['total_supported']} harnesses detected")
     return 0
 
 

@@ -1,24 +1,25 @@
 <div align="center">
 
-<img src="../assets/banner.svg" alt="skill-sync — One source. Five AI harnesses." width="100%" />
+<img src="./assets/banner.svg" alt="skill-sync v1.0 — One canonical source. Ten AI harnesses." width="100%" />
 
 <br />
 
-[![Harnesses: 5](https://img.shields.io/badge/harnesses-5%20supported-6366f1?style=flat-square)](#supported-harnesses)
+[![Harnesses: 10](https://img.shields.io/badge/harnesses-10%20supported-38bdf8?style=flat-square)](#supported-harnesses-10)
+[![Agent Skills: v1](https://img.shields.io/badge/agentskills.io-compliant-22c55e?style=flat-square)](#why-skill-sync)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-10b981?style=flat-square)](#why-skill-sync)
 [![License: MIT](https://img.shields.io/badge/license-MIT-eab308?style=flat-square)](../LICENSE)
 [![Release](https://img.shields.io/github/v/release/beydah/skill-sync?style=flat-square)](https://github.com/beydah/skill-sync/releases)
 
 <p>
-  <strong>One canonical <code>.agents/</code> source.</strong><br />
-  Sync <strong>Skills</strong>, <strong>MCP Tools</strong>, and <strong>Shared Memory</strong> across <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>Cursor</strong>, <strong>Antigravity</strong>, and <strong>OpenBot</strong>.
+  <strong>One canonical <code>.agents/</code> source. Ten AI coding harnesses. Zero drift.</strong><br />
+  Sync <strong>Skills (<code>agentskills.io</code>)</strong>, <strong>MCP Tools</strong> (6 native schemas), and <strong>Shared Memory</strong> across <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>Cursor</strong>, <strong>Antigravity</strong>, <strong>OpenBot</strong>, <strong>GitHub Copilot</strong>, <strong>Windsurf</strong>, <strong>OpenCode</strong>, <strong>Gemini CLI</strong>, and <strong>Cline</strong>.
 </p>
 
 <p>
   <a href="#set-up-with-an-ai-agent">AI Agent Prompt</a> &nbsp;·&nbsp;
   <a href="#quickstart">Quickstart</a> &nbsp;·&nbsp;
-  <a href="#supported-harnesses">Harnesses</a> &nbsp;·&nbsp;
+  <a href="#supported-harnesses-10">10 Harnesses</a> &nbsp;·&nbsp;
   <a href="#why-skill-sync">Why skill-sync</a> &nbsp;·&nbsp;
   <a href="#documentation">Docs</a>
 </p>
@@ -28,21 +29,21 @@
 ---
 
 <div align="center">
-  <img src="../assets/demo.svg" alt="skill-sync terminal demo" width="100%" />
+  <img src="./assets/demo.svg" alt="skill-sync v1.0 terminal demo" width="100%" />
 </div>
 
 ---
 
 ## Set up with an AI Agent
 
-Paste this prompt into **Claude Code**, **Codex**, **Cursor**, **Antigravity**, or **OpenBot** — your agent will inspect this repo, install `skill-sync`, preview changes safely in dry-run mode, and verify zero drift:
+Paste this prompt into **Claude Code**, **Codex**, **Cursor**, **Antigravity**, **GitHub Copilot**, **Windsurf**, **OpenCode**, **Gemini CLI**, **Cline**, or **OpenBot** — your agent will install `skill-sync`, optionally `pull` your existing setup, preview diffs in dry-run mode, and verify zero drift:
 
 ```text
-Inspect https://github.com/beydah/skill-sync and set up skill-sync for my environment:
-1. Install it cleanly via `uv tool install git+https://github.com/beydah/skill-sync.git` (or `pipx` / `pip`).
-2. Run `skill-sync doctor --json` to detect which of Claude Code, Codex, Cursor, Antigravity, and OpenBot are installed.
-3. If I do not yet have a canonical `.agents/` directory, initialize one with `skill-sync init` using `${ENV_VAR}` placeholders (never plaintext API keys).
-4. Run `skill-sync sync` (dry-run) and show me the exact pending changes before applying with `skill-sync sync --apply`.
+Inspect https://github.com/beydah/skill-sync and set up skill-sync v1.0 for my environment:
+1. Install cleanly via `uv tool install git+https://github.com/beydah/skill-sync.git` (or `pipx` / `pip`).
+2. Run `skill-sync doctor --json` to detect which of the 10 supported harnesses (Claude Code, Codex, Cursor, Antigravity, OpenBot, GitHub Copilot, Windsurf, OpenCode, Gemini CLI, Cline) are installed on this machine.
+3. If I do not yet have a canonical `.agents/` directory, either initialize one with `skill-sync init` or reverse-import my existing setup via `skill-sync pull --from <harness>` (dry-run first, keeping `${ENV_VAR}` placeholders — never plaintext keys).
+4. Run `skill-sync sync --harnesses installed` (dry-run) and show me the exact pending changes before applying with `skill-sync sync --harnesses installed --apply --lock`.
 ```
 
 ---
@@ -60,25 +61,46 @@ uv tool install git+https://github.com/beydah/skill-sync.git
 ```
 
 ```bash
-skill-sync init          # Create .agents/{skills, mcp.json, memory/MEMORY.md} + skill-sync.toml
-skill-sync sync          # Dry-run preview (default — writes nothing)
-skill-sync sync --apply  # Compile & sync across all 5 harnesses
-skill-sync doctor        # Detect harnesses, check secrets, lint & SHA-256 parity
+skill-sync init                                      # Bootstrap .agents/{skills, mcp.json, memory/MEMORY.md}
+skill-sync pull --from claude --apply                # Or reverse-import from an existing harness
+skill-sync sync --harnesses installed                # Dry-run preview for detected harnesses (default: all 10)
+skill-sync sync --harnesses installed --apply --lock # Apply + write deterministic skill-sync.lock.json
+skill-sync status --strict                           # Exit 2 on drift — plug directly into CI
+skill-sync doctor                                    # 10-harness detection, agentskills.io lint, secrets & parity
 ```
 
 ---
 
-## Supported Harnesses
+## Architecture Flow
 
-| Harness | Skills | MCP Tools | Shared Memory | Native Transpiler |
-| :--- | :--- | :--- | :--- | :--- |
-| **Claude Code** | `~/.claude/skills/<slug>/` | `~/.claude.json` / `.mcp.json` | `CLAUDE.md` | Preserves non-MCP keys & user notes |
-| **OpenAI Codex** | `~/.codex/skills/<slug>/` | `~/.codex/config.toml` | `AGENTS.md` | Managed `[mcp_servers.*]` TOML block |
-| **Cursor** | `.cursor/skills/` + `rules/*.mdc` | `.cursor/mcp.json` | `shared-memory.mdc` | Auto-generates `.mdc` frontmatter |
-| **Google Antigravity** | `.gemini/antigravity/skills/` | `mcp_config.json` | `GEMINI.md` | Non-destructive JSON server merge |
-| **OpenBot ([openbot.run](https://openbot.run))** | `.openbot/skills/` + **`skills.yaml`** | `mcp-servers.json` | `memory.md` | Compiles OpenBot tenant `skills.yaml` |
+```mermaid
+flowchart LR
+    S[".agents/ Canonical Source<br/>skills/ · mcp.json · MEMORY.md"] --> G["Security & Lint Guard<br/>CWE-312 · agentskills.io · Symlinks"]
+    G --> P["Pure Planner & Coalescer<br/>SHA-256 Diff · Shared-Path Merge"]
+    P --> T1["CLI Agents<br/>Claude · Codex · OpenCode · Gemini CLI"]
+    P --> T2["AI IDEs & Extensions<br/>Cursor · Windsurf · Copilot · Antigravity · Cline"]
+    P --> T3["Autonomous Tenant<br/>OpenBot (skills.yaml + mcp-servers.json)"]
+    T1 -. "skill-sync pull --from" .-> S
+```
 
-> Use `--project <dir>` for repository-scoped sync and `--openbot-dir <dir>` for self-hosted OpenBot tenant packages. Full path matrix in [docs/HARNESSES.md](./HARNESSES.md).
+---
+
+## Supported Harnesses (10)
+
+| # | Harness | Skills | MCP Tools (Native Schema) | Shared Memory / Rules |
+| :-: | :--- | :--- | :--- | :--- |
+| 01 | **Claude Code** (`claude`) | `~/.claude/skills/` | `~/.claude.json` / `.mcp.json` (`mcpServers`) | `CLAUDE.md` |
+| 02 | **OpenAI Codex** (`codex`) | `~/.codex/skills/` | `config.toml` (managed `[mcp_servers.*]`) | `AGENTS.md` |
+| 03 | **Cursor** (`cursor`) | `.cursor/skills/` + `rules/*.mdc` | `.cursor/mcp.json` (`mcpServers`) | `rules/shared-memory.mdc` |
+| 04 | **Google Antigravity** (`antigravity`) | `.gemini/antigravity/skills/` | `mcp_config.json` (`mcpServers`) | `GEMINI.md` / `.agents/rules/` |
+| 05 | **OpenBot** (`openbot`) | `.openbot/skills/` + **`skills.yaml`** | `mcp-servers.json` (`servers[]`) | `memory.md` |
+| 06 | **GitHub Copilot** (`copilot`) | `.copilot/skills/` / `.github/skills/` | `.vscode/mcp.json` (**`servers`** key) | `copilot-instructions.md` |
+| 07 | **Windsurf** (`windsurf`) | `.windsurf/skills/` + `rules/*.md` | `mcp_config.json` (**`serverUrl`** map) | `global_rules.md` / `rules/shared-memory.md` |
+| 08 | **OpenCode** (`opencode`) | `.opencode/skills/` | `opencode.json` (**`mcp`** `local`/`remote`) | `AGENTS.md` |
+| 09 | **Gemini CLI** (`gemini`) | `.gemini/skills/` | `.gemini/settings.json` (`mcpServers`) | `GEMINI.md` |
+| 10 | **Cline** (`cline`) | `.cline/skills/` | `cline_mcp_settings.json` (`mcpServers`) | `.clinerules/shared-memory.md` |
+
+> **Shared-path coalescing:** When multiple harnesses target the same file (e.g., `codex+opencode` → `<project>/AGENTS.md` or `antigravity+gemini` → `~/.gemini/GEMINI.md`), `skill-sync` automatically merges them into a single atomic write. Full global & `--project` matrix in [docs/HARNESSES.md](./HARNESSES.md).
 
 ---
 
@@ -87,10 +109,11 @@ skill-sync doctor        # Detect harnesses, check secrets, lint & SHA-256 parit
 | Capability | `skill-sync` | Manual Dotfiles | Rules-Only Syncers | Hosted Memory SaaS |
 | :--- | :---: | :---: | :---: | :---: |
 | **Skills + MCP Tools + Memory** in one tool | **Yes** | Manual | Rules only | Memory only |
-| **All 5 harnesses** incl. **OpenBot (`openbot.run`)** | **Yes** | Manual | Partial | Partial |
-| **Dry-run default** + SHA-256 `diff` | **Yes** | No | Rare | No |
-| **Secret Guard** blocks plaintext API keys (`${ENV}`) | **Yes** | No | No | Cloud-stored |
-| Preserves **`LOCAL.md`** overrides & user notes | **Yes** | Easy to clobber | Rare | N/A |
+| **Top 10 harnesses** with **6 native MCP transpilers** | **Yes** | Manual | Partial | Partial |
+| **Reverse `pull --from <harness>`** bootstrap | **Yes** | No | Rare | No |
+| **Auto-detect (`--harnesses installed`)** + shared-path coalescing | **Yes** | No | Rare | No |
+| **CWE-312 Secret Guard** + **`agentskills.io`** spec lint | **Yes** | No | No | Cloud-stored |
+| **CI drift gate (`status --strict`)** + **`--lock`** SHA-256 lockfile | **Yes** | No | Rare | No |
 | **Zero dependencies** (100% Python 3.10+ stdlib) | **Yes** | Yes | Heavy runtime | Cloud required |
 
 ---
@@ -101,31 +124,32 @@ skill-sync doctor        # Detect harnesses, check secrets, lint & SHA-256 parit
 <summary><strong>All CLI commands (click to expand)</strong></summary>
 
 ```bash
-skill-sync init                                          # Bootstrap canonical .agents/ layout
-skill-sync sync                                          # Dry-run preview across all 5 harnesses
-skill-sync sync --apply                                  # Apply in safe copy mode
-skill-sync sync --apply --mode symlink                   # Symlink mode (auto copy fallback on Windows)
-skill-sync sync --apply --prune                          # Remove stale synced files (keeps LOCAL.md)
-skill-sync sync --harnesses claude,codex,openbot --apply # Sync specific harnesses
-skill-sync sync --layers skills,mcp --project . --apply  # Sync specific layers into a repo
-skill-sync status --json                                 # Machine-readable SHA-256 drift table
-skill-sync diff                                          # Unified diff of every pending change
-skill-sync doctor                                        # Installed harnesses + lint + secrets + parity
-skill-sync lint                                          # Validate SKILL.md frontmatter & secret hygiene
-skill-sync list                                          # Inventory canonical skills, MCPs & memory
+skill-sync init                                                # Bootstrap canonical .agents/ + skill-sync.toml
+skill-sync pull --from opencode                                # Dry-run reverse import from any of the 10 harnesses
+skill-sync pull --from opencode --apply                        # Import skills, MCP & memory into .agents/
+skill-sync sync                                                # Dry-run preview across all 10 harnesses
+skill-sync sync --harnesses installed --apply --lock           # Sync only detected harnesses + write skill-sync.lock.json
+skill-sync sync --harnesses all --apply --mode symlink         # Symlink mode (auto copy fallback on Windows)
+skill-sync sync --harnesses claude,copilot,windsurf --apply    # Sync specific harnesses (or aliases: github-copilot, gemini-cli)
+skill-sync sync --layers skills,mcp --project . --apply --prune # Project-scoped sync + stale cleanup (preserves LOCAL.md)
+skill-sync status --strict --json                              # Exit 2 on drift (CI gate) + machine-readable JSON
+skill-sync diff                                                # Unified diff of every pending change
+skill-sync doctor                                              # 10-harness detection + agentskills.io lint + secrets + parity
+skill-sync lint                                                # Validate SKILL.md against agentskills.io spec & secret hygiene
+skill-sync list                                                # Inventory canonical skills, MCP servers & memory
 ```
 
 </details>
 
 <details>
-<summary><strong>Built-in 5×5 Agent Skill & Starter Examples (click to expand)</strong></summary>
+<summary><strong>Built-in 5×5 Agent Skill Kit & 5-Module Core (click to expand)</strong></summary>
 
-This repo ships a self-contained agent skill kit at [`skills/skill-sync/`](../skills/skill-sync/SKILL.md):
+Strict 5-file architectural symmetry across core modules (`src/skill_sync/`), documentation (`docs/`), main test suites (`tests/`), and the drop-in skill kit at [`skills/skill-sync/`](../skills/skill-sync/SKILL.md):
 
 ```text
 skills/skill-sync/
-├── SKILL.md          # Drop-in agent instructions
-├── tools/            # 5 read-only/preview stdlib tools (harness_detect, secret_scan, sync_check, drift_diff, openbot_export)
+├── SKILL.md          # Drop-in agentskills.io v1 instructions
+├── tools/            # 5 stdlib tools (harness_detect, secret_scan, sync_check, drift_diff, openbot_export)
 ├── tests/            # 5 matching pytest suites
 ├── examples/         # 5 ready configs (skill-sync.toml, mcp.json, MEMORY.md, code-review-SKILL.md, openbot-skills.yaml)
 ├── references/       # 5 concise specs (harness-paths, secret-guard, openbot-schema, cursor-mdc, troubleshooting)
@@ -140,14 +164,14 @@ skills/skill-sync/
 
 | Document | Purpose |
 | :--- | :--- |
-| [docs/README.md](./README.md) | Project overview, AI agent prompt, and quickstart |
-| [docs/HARNESSES.md](./HARNESSES.md) | Global & `--project` path matrix for all 5 harnesses |
-| [docs/ARCHITECTURE.md](./ARCHITECTURE.md) | Transpiler pipeline, module map, and security model |
-| [docs/CHANGELOG.md](./CHANGELOG.md) | Release history |
-| [docs/CONTRIBUTING.md](./CONTRIBUTING.md) | Local development, rules, and CI workflow matrix |
+| [docs/README.md](./README.md) | 10-harness overview, Mermaid architecture flow, AI agent prompt & quickstart |
+| [docs/HARNESSES.md](./HARNESSES.md) | Complete global & `--project` path matrix + 6 native MCP transpiler formats |
+| [docs/ARCHITECTURE.md](./ARCHITECTURE.md) | Transpiler pipeline, shared-path coalescing, lockfile, pull & CWE-312 security model |
+| [docs/CHANGELOG.md](./CHANGELOG.md) | Release history (`v1.0.0`, `v0.2.0`, `v0.1.0`) |
+| [docs/CONTRIBUTING.md](./CONTRIBUTING.md) | Local development, 5-file symmetry rules, and CI verification matrix |
 
 ---
 
 <div align="center">
-  <sub>MIT License · Built with zero dependencies in Python 3.10+. If <code>skill-sync</code> saved you time, a ⭐ star helps other builders discover it.</sub>
+  <sub>MIT License · 10 AI harnesses · Zero runtime dependencies · Python 3.10+.<br />If <code>skill-sync</code> saved you from juggling 10 agent configs, a ⭐ star helps other builders discover it.</sub>
 </div>

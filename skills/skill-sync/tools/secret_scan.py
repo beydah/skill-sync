@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scan canonical .agents/ skills, mcp.json, and memory for plaintext secrets (read-only)."""
+"""Scan canonical .agents/ skills, mcp.json, and memory for plaintext secrets (read-only, CWE-312 safe)."""
 
 from __future__ import annotations
 
@@ -41,8 +41,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.selftest:
         from skill_sync.security import scan_mcp_config_for_secrets
 
+        synthetic = "sk-proj-" + ("a" * 24)
         assert scan_mcp_config_for_secrets({"a": {"env": {"KEY": "${KEY}"}}}) == []
-        assert scan_mcp_config_for_secrets({"a": {"env": {"KEY": "sk-proj-1234567890abcdefghij"}}})
+        hits = scan_mcp_config_for_secrets({"a": {"env": {"KEY": synthetic}}})
+        assert hits and all(synthetic not in h for h in hits)
         print(json.dumps({"status": "ok", "selftest": "pass"}))
         return 0
 
